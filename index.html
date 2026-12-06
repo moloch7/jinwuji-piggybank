@@ -149,6 +149,22 @@ label.f input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #
 .pg-star svg{position:absolute;inset:0;filter:drop-shadow(0 3px 0 rgba(200,130,40,.35))}
 .pg-star b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:6px;font-size:18px;font-weight:400;color:#8A5A12}
 .pg-star b.sm{font-size:14px}
+.rep{position:fixed;inset:0;z-index:90;background:rgba(61,42,18,.35);display:flex;align-items:center;justify-content:center;padding:24px;animation:fadein .2s}
+.rep.out{opacity:0;transition:opacity .25s}
+@keyframes fadein{from{opacity:0}}
+.rep-c{position:relative;background:#FFF8EC;border-radius:24px;padding:26px 22px 20px;width:100%;max-width:320px;text-align:center;box-shadow:0 6px 0 var(--shd);animation:pop .45s ease}
+.rep-e{font-size:64px;line-height:1.1}
+.rep-t{font-size:21px;color:var(--ink);margin-top:6px}
+.rep-t b{color:#D9577A;font-weight:400}
+.rep-s{color:var(--mute);font-size:15px;margin-top:4px}
+.rep-sum{margin:16px 0 14px;background:#FFE9EF;border-radius:14px;padding:10px;font-size:15px;color:var(--ink)}
+.rep-sum b{color:#D9577A;font-size:19px;font-weight:400}
+.rep-list{margin-top:12px;text-align:left;max-height:40vh;overflow:auto}
+.rep-list div{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed #F0D9B5;font-size:15px}
+.rep-list b{font-weight:400;color:#3FAE7A}
+.rep-ok{width:100%}
+.pg-acc{position:absolute;left:104px;top:34px;z-index:3;font-size:34px;line-height:1;transform:rotate(-14deg);filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
+.pg-acc i{position:absolute;right:-6px;top:-2px;font-style:normal;font-size:11px;background:#fff;color:#C9821F;border-radius:99px;padding:1px 6px;transform:rotate(14deg);box-shadow:0 2px 0 var(--shd)}
 .pg-star.pop{animation:pop .5s ease}
 .fx{position:absolute;z-index:4;font-size:22px;pointer-events:none;animation:rise 1.3s ease-out forwards}
 @keyframes rise{0%{transform:translate(0,0) scale(.4);opacity:0}20%{opacity:1;transform:translate(var(--dx),-20px) scale(1.1)}100%{transform:translate(calc(var(--dx)*1.6),-110px) scale(.9);opacity:0}}
@@ -310,6 +326,7 @@ function render(){
  $('fab').style.display=S.tab==='set'?'none':'';
  $('app').innerHTML=({home:vHome,list:vList,stats:vStats,set:vSet})[S.tab]();
  bindView();
+ if(S.tab==='home')checkReport();
 }
 function txRow(t){
  var d=T[t.type]||{label:t.type,icon:'•'},a=+t.amount||0,sign='-',cls='neg',ico=(T[t.type]&&T[t.type].exp)?CATMAP[catOf(t)][1]:d.icon;
@@ -327,18 +344,33 @@ function greet(){var h=new Date().getHours();return h<5?'還不睡喔？':h<11?'
 function pigLine(lvl,next){var pool=[greet()].concat(PIGLINE[lvl]);if(next||pigLine.lvl!==lvl||pigLine.i==null){var i;do{i=Math.floor(Math.random()*pool.length)}while(pool.length>1&&i===pigLine.i);pigLine.i=i;pigLine.lvl=lvl}return pool[pigLine.i]||pool[0]}
 var PIGMSG={good:['豬豬很安心 😊','還沒超過今天的額度'],mid:['豬豬吃快了一點～','比今天的額度多一點點，沒關係'],over:['豬豬說：慢慢來就好','超過今天的額度，之後慢慢調整就好']};
 function coinSvg(x,y,r,d){return '<g class="coin" style="animation-delay:'+d+'s"><g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="#FFD95A" stroke="#E7A93A" stroke-width="3"/><circle r="'+(r-5)+'" fill="none" stroke="#E7A93A" stroke-width="1.2" opacity=".6"/><text y="'+(r*.38)+'" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="'+r+'" fill="#A8661C">$</text></g></g>'}
-function pigSvg(level){var rx=118,ry=96,fy=(150+ry-2*ry*level).toFixed(1),pct=Math.round(level*100);
+function pigSvg(level,mood,txt){var rx=118,ry=96,fy=(150+ry-2*ry*level).toFixed(1),ty=190;
  return '<svg width="290" height="270" viewBox="0 -20 300 280"><defs><clipPath id="pgb"><ellipse cx="150" cy="150" rx="118" ry="96"/></clipPath><linearGradient id="pgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC2D0"/><stop offset="1" stop-color="#FF9EB4"/></linearGradient></defs>'+
  coinSvg(70,8,12,0)+coinSvg(156,-4,10,1.2)+coinSvg(232,10,13,2.3)+
  '<g class="pg-pig" id="pgPig"><rect x="84" y="228" width="30" height="30" rx="11" fill="#FFE4E9" stroke="#E58AA0" stroke-width="4"/><rect x="186" y="228" width="30" height="30" rx="11" fill="#FFE4E9" stroke="#E58AA0" stroke-width="4"/>'+
  '<path d="M266 140 c18 -8 22 12 10 14 c-10 2 -8 -14 6 -18" fill="none" stroke="#E58AA0" stroke-width="4" stroke-linecap="round"/>'+
- '<ellipse cx="150" cy="150" rx="118" ry="96" fill="#FFE4E9"/><g clip-path="url(#pgb)"><rect x="20" y="'+fy+'" width="270" height="260" fill="url(#pgf)"/><path d="M20 '+(+fy+2)+' q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 v12 h-300z" fill="#FFC2D0"/></g>'+
+ '<ellipse cx="150" cy="150" rx="118" ry="96" fill="#FFE4E9"/><g clip-path="url(#pgb)"><rect x="20" y="'+fy+'" width="270" height="260" fill="url(#pgf)"/><path d="M20 '+(+fy+2)+' q30 -12 60 0 t60 0 t60 0 t60 0 t60 0 v12 h-300z" fill="#FFC2D0"/>'+'</g>'+
  '<ellipse cx="150" cy="150" rx="118" ry="96" fill="none" stroke="#E58AA0" stroke-width="5"/>'+
  '<path d="M78 74 C70 40 100 34 112 62" fill="#FFE4E9" stroke="#E58AA0" stroke-width="4" stroke-linejoin="round"/>'+
  '<ellipse cx="38" cy="156" rx="22" ry="27" fill="#FFE4E9" stroke="#E58AA0" stroke-width="4"/><ellipse cx="32" cy="152" rx="3.6" ry="5.5" fill="#5A2A35"/><ellipse cx="44" cy="152" rx="3.6" ry="5.5" fill="#5A2A35"/>'+
- '<circle cx="86" cy="122" r="7" fill="#5A2A35"/><circle cx="84" cy="119" r="2.2" fill="#fff"/><ellipse cx="80" cy="150" rx="12" ry="7" fill="#FF7F9C" opacity=".45"/>'+
+ ''+pigFace(mood)+''+
  '<rect x="128" y="56" width="56" height="9" rx="4.5" fill="#B85A72"/><path d="M110 82 Q150 64 196 76" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>'+
- '<text x="152" y="188" text-anchor="middle" font-family="Huninn,sans-serif" font-size="17" fill="#7A2E45">本月還有 '+pct+'%</text></g></svg>'}
+ '<text x="142" y="'+ty+'" text-anchor="middle" font-family="Huninn,sans-serif" font-size="16" fill="#7A2E45">'+txt+'</text></g></svg>'}
+var ACC=['⛄','💝','🌷','🍓','🌸','🍉','🍧','🌻','🍇','🎃','🍁','🎄'];
+function trophies(){var cur=ym(today()),B=budget(),out=[];months().forEach(function(m){if(m>=cur)return;var sp=monthStats(m).total;if(sp>0&&sp<=B)out.push({m:m,left:B-sp,e:ACC[+m.slice(5)-1]})});return out}
+function pigFace(m){var eye='<circle cx="86" cy="122" r="7" fill="#5A2A35"/><circle cx="84" cy="119" r="2.2" fill="#fff"/>',blush='<ellipse cx="80" cy="150" rx="12" ry="7" fill="#FF7F9C" opacity=".45"/>',mouth='<path d="M30 193 q8 7 16 0" fill="none" stroke="#5A2A35" stroke-width="3" stroke-linecap="round"/>';
+ if(m==='good')return '<path d="M77 125 Q86 112 95 125" fill="none" stroke="#5A2A35" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="80" cy="150" rx="13" ry="8" fill="#FF7F9C" opacity=".7"/>';
+ if(m==='over')return eye+blush+'<path d="M112 92 q-7 10 0 13 q7 -3 0 -13z" fill="#9FD3F0" stroke="#6AA9CF" stroke-width="2"/>';
+ return eye+blush}
+function savedTotal(tr){return (tr||trophies()).reduce(function(a,t){return a+t.left},0)}
+function showCard(html,fx){var o=document.createElement('div');o.className='rep';o.innerHTML='<div class="rep-c">'+html+'<button class="btn rep-ok">好耶！</button></div>';document.body.appendChild(o);
+ var c=o.querySelector('.rep-c');if(fx)['💗','⭐','✨','💗','⭐','✨','💗'].forEach(function(e,k){var d=document.createElement('span');d.className='fx';d.textContent=e;d.style.left=(40+k*34)+'px';d.style.top='120px';d.style.setProperty('--dx',((k-3)*10)+'px');d.style.animationDelay=(.2+k*.1)+'s';c.appendChild(d);setTimeout(function(){d.remove()},2600)});
+ function close(){o.classList.add('out');setTimeout(function(){o.remove()},250)}
+ o.onclick=function(e){if(e.target===o||e.target.classList.contains('rep-ok'))close()}}
+function prevMonth(){var c=ym(today()),y=+c.slice(0,4),m=+c.slice(5,7)-1;if(m<1){m=12;y--}return y+'-'+(m<10?'0':'')+m}
+function checkReport(){var pm=prevMonth();if(LS.get('jwj_rep','')===pm)return;var tr=trophies(),t=tr.filter(function(x){return x.m===pm})[0];if(!t)return;LS.set('jwj_rep',pm);
+ setTimeout(function(){showCard('<div class="rep-e">'+t.e+'</div><div class="rep-t">'+(+pm.slice(5))+' 月剩下 <b>'+money(t.left)+'</b>！</div><div class="rep-s">豬豬收到新禮物囉 ♡</div><div class="rep-sum">目前一起省下 <b>'+money(savedTotal(tr))+'</b></div>',true)},500)}
+function showCollection(){var tr=trophies();if(!tr.length)return;showCard('<div class="rep-t">豬豬的收藏</div><div class="rep-list">'+tr.map(function(t){return '<div><span>'+t.e+' '+mLabel(t.m)+'</span><b>剩 '+money(t.left)+'</b></div>'}).join('')+'</div><div class="rep-sum">一起省下 <b>'+money(savedTotal(tr))+'</b></div>')}
 var THANKS=['謝謝你記帳 ♡','你好細心喔～','帳本整齊了 ✨','有你真好 😊','謝謝你照顧我','記帳小天才！'];
 function dingdong(){var b=$('pgBub'),p=$('pgPig'),hero=$('pgHero'),star=$('pgStar');if(!b||!p||!hero)return;
  b.textContent=THANKS[Math.floor(Math.random()*THANKS.length)];b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
@@ -351,10 +383,11 @@ function dingdong(){var b=$('pgBub'),p=$('pgPig'),hero=$('pgHero'),star=$('pgSta
 function vHome(){
  var c=calc(),pend=sorted(live().filter(function(t){return t.type==='advance'&&!t.settled}));
  var recent=sorted(live()).slice(0,6);
- var p=paceInfo(ym(today())),lv=Math.max(0,Math.min(1,p.left/p.B)),m=PIGMSG[p.lvl];
+ var p=paceInfo(ym(today())),lv=Math.max(0,Math.min(1,p.left/p.B)),m=PIGMSG[p.lvl],tr=trophies();
+ var ptxt='本月還有 '+Math.round(lv*100)+'%';
  var w=Math.min(100,p.spent/p.B*100),mk=Math.min(100,p.exp/p.B*100);
  var h='<div class="pg-sub">'+(+today().slice(5,7))+' 月 · 第 '+p.d+' 天</div>'+
- '<div class="pg-hero" id="pgHero"><div class="pg-star" id="pgStar" title="記帳星星：一起記了幾筆"><svg viewBox="0 0 100 100" width="62" height="62"><path d="M50 5l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 36l30-3z" fill="#FFD25E" stroke="#E0A030" stroke-width="4" stroke-linejoin="round"/></svg><b'+(live().length>999?' class="sm"':'')+'>'+live().length+'</b></div><div class="pg-bub" id="pgBub">'+pigLine(p.lvl)+'</div>'+pigSvg(lv)+'</div>'+
+ '<div class="pg-hero" id="pgHero"><div class="pg-star" id="pgStar" title="記帳星星：一起記了幾筆"><svg viewBox="0 0 100 100" width="62" height="62"><path d="M50 5l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 36l30-3z" fill="#FFD25E" stroke="#E0A030" stroke-width="4" stroke-linejoin="round"/></svg><b'+(live().length>999?' class="sm"':'')+'>'+live().length+'</b></div><div class="pg-bub" id="pgBub">'+pigLine(p.lvl)+'</div>'+(tr.length?'<div class="pg-acc" id="pgAcc">'+tr[0].e+(tr.length>1?'<i>'+tr.length+'</i>':'')+'</div>':'')+pigSvg(lv,p.lvl,ptxt)+'</div>'+
  '<div class="pg-amt">實質可用<b>'+money(c.avail)+'</b></div>'+
  '<div class="pg-chips"><span>帳戶 '+money(c.bal).replace('$','')+'</span><span>現金 '+money(c.cash).replace('$','')+'</span><span>待結算 '+money(c.pending).replace('$','')+'</span></div>'+
  '<div class="pg-formula">＝ 帳戶 ＋ 現金 － 待結算<button data-new="adjust">校正餘額</button></div>'+
@@ -430,7 +463,8 @@ function chart(){
   data[i].forEach(function(v,k){var yy=y(v);s+='<rect x="'+(x0+k*(bw+2))+'" y="'+yy+'" width="'+bw+'" height="'+Math.max(0,H-pb-yy)+'" rx="3" fill="'+cols[k]+'"><title>'+mLabel(m)+' '+names[k]+' '+money(v)+'</title></rect>'});
   s+='<text x="'+(pl+gw*i+gw/2)+'" y="'+(H-9)+'" font-size="12" text-anchor="middle" fill="#3B2A12"'+(m===S.month?' font-weight="700"':'')+'>'+(+m.slice(5))+'月</text>'});
  s+='</svg>';
- s+='<div style="margin-top:6px">'+ms.slice().reverse().map(function(m,i){var d=data[ms.length-1-i];return '<div class="row" data-month="'+m+'" style="cursor:pointer"><div class="mid"><b>'+mLabel(m)+(m!==ym(today())&&d[0]>0&&d[0]<=budget()?' <span class="goodbadge" style="padding:1px 7px;font-size:11px">安心</span>':'')+'</b><small>溱墊付 '+money(d[1])+' · Q墊付 '+money(d[2])+'</small></div><div class="amt">'+money(d[0])+'</div></div>'}).join('')+'</div>';
+ var _tr=trophies();if(_tr.length)s+='<div class="rep-sum" style="margin:10px 0 4px;text-align:center">🐷 一起省下 <b>'+money(savedTotal(_tr))+'</b>（'+_tr.length+' 個月）</div>';
+ s+='<div style="margin-top:6px">'+ms.slice().reverse().map(function(m,i){var d=data[ms.length-1-i];return '<div class="row" data-month="'+m+'" style="cursor:pointer"><div class="mid"><b>'+mLabel(m)+(m!==ym(today())&&d[0]>0&&d[0]<=budget()?' <span class="goodbadge" style="padding:1px 7px;font-size:11px">'+ACC[+m.slice(5)-1]+' 安心</span>':'')+'</b><small>溱墊付 '+money(d[1])+' · Q墊付 '+money(d[2])+'</small></div><div class="amt">'+money(d[0])+'</div></div>'}).join('')+'</div>';
  return s;
 }
 function vSet(){
@@ -449,7 +483,7 @@ function vSet(){
 /* ---------- binding ---------- */
 function bindView(){
  var a=$('app');
- var ph=$('pgHero');if(ph)ph.onclick=function(e){if(e.target.closest('.pg-star'))return;var b=$('pgBub'),pg=$('pgPig');if(!b)return;b.textContent=pigLine(paceInfo(ym(today())).lvl,true);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(pg){pg.classList.remove('bounce');void pg.getBBox();pg.classList.add('bounce')}};
+ var ph=$('pgHero');if(ph)ph.onclick=function(e){if(e.target.closest('.pg-star'))return;if(e.target.closest('.pg-acc')){showCollection();return}var b=$('pgBub'),pg=$('pgPig');if(!b)return;b.textContent=pigLine(paceInfo(ym(today())).lvl,true);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(pg){pg.classList.remove('bounce');void pg.getBBox();pg.classList.add('bounce')}};
  a.querySelectorAll('[data-new]').forEach(function(el){el.onclick=function(){openForm(el.dataset.new)}});
  a.querySelectorAll('.row[data-id]').forEach(function(el){el.onclick=function(e){if(e.target.closest('button'))return;var t=S.tx.find(function(x){return x.id===el.dataset.id});if(t)openForm(t.type,t)}});
  a.querySelectorAll('[data-settle]').forEach(function(el){el.onclick=function(e){e.stopPropagation();settle([el.dataset.settle])}});
