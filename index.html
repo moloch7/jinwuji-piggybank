@@ -145,8 +145,17 @@ label.f input,label.f select{border:2px solid var(--line);border-radius:16px;bac
 label.f input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #FFE8C2}
 .toast{background:var(--ink);border-radius:999px}
 /* home */
+.pg-star{position:absolute;right:30px;bottom:30px;z-index:3;width:62px;height:62px}
+.pg-star svg{position:absolute;inset:0;filter:drop-shadow(0 3px 0 rgba(200,130,40,.35))}
+.pg-star b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:6px;font-size:18px;font-weight:400;color:#8A5A12}
+.pg-star b.sm{font-size:14px}
+.pg-star.pop{animation:pop .5s ease}
+.fx{position:absolute;z-index:4;font-size:22px;pointer-events:none;animation:rise 1.3s ease-out forwards}
+@keyframes rise{0%{transform:translate(0,0) scale(.4);opacity:0}20%{opacity:1;transform:translate(var(--dx),-20px) scale(1.1)}100%{transform:translate(calc(var(--dx)*1.6),-110px) scale(.9);opacity:0}}
+.flystar{position:absolute;z-index:5;font-size:24px;pointer-events:none;transition:transform .8s cubic-bezier(.4,-.3,.6,1),opacity .8s}
+
 .pg-sub{text-align:center;color:var(--mute);font-size:14px;margin-top:2px}
-.pg-hero{position:relative;width:290px;margin:0 auto;height:270px}
+.pg-hero{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;width:290px;margin:0 auto;height:270px}
 .pg-hero svg{position:absolute;left:0;top:0}
 .pg-bub{position:absolute;right:-22px;top:62px;z-index:3;background:#fff;padding:8px 12px;border-radius:16px 16px 16px 4px;font-size:14px;line-height:1.35;box-shadow:0 4px 0 var(--shd);max-width:132px;text-align:left;transition:transform .25s}
 .pg-bub.pop{animation:pop .5s ease}
@@ -313,6 +322,9 @@ function txRow(t){
 }
 var ICO={pig:'<ellipse cx="11.5" cy="13" rx="7.5" ry="6"/><path d="M19 11.2h1.8v3.6H19"/><path d="M6.5 8.6 5.6 5l3.3 1.8"/><path d="M9.5 6.8h3.5"/><path d="M8 18.4v1.8M15 18.4v1.8"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',card:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',atm:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>','in':'<path d="M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4h14"/>'};
 function pgIcon(n){return '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#3D2A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO[n]+'</svg>'}
+var PIGLINE={good:['嗝～好飽','肚子圓滾滾','摸摸我的肚子','我今天很乖喔','噗噗～','今天也有記帳耶'],mid:['我今天有點貪吃','嘴饞了一下下','明天少吃一點點就好'],over:['我吃太快了啦','肚子有點扁扁的','下次我吃慢一點']};
+function greet(){var h=new Date().getHours();return h<5?'還不睡喔？':h<11?'早安～':h<14?'午餐吃什麼？':h<18?'下午了，好想睡':'晚上好～'}
+function pigLine(lvl,next){var pool=[greet()].concat(PIGLINE[lvl]);if(next||pigLine.lvl!==lvl||pigLine.i==null){var i;do{i=Math.floor(Math.random()*pool.length)}while(pool.length>1&&i===pigLine.i);pigLine.i=i;pigLine.lvl=lvl}return pool[pigLine.i]||pool[0]}
 var PIGMSG={good:['豬豬很安心 😊','還沒超過今天的額度'],mid:['豬豬吃快了一點～','比今天的額度多一點點，沒關係'],over:['豬豬說：慢慢來就好','超過今天的額度，之後慢慢調整就好']};
 function coinSvg(x,y,r,d){return '<g class="coin" style="animation-delay:'+d+'s"><g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="#FFD95A" stroke="#E7A93A" stroke-width="3"/><circle r="'+(r-5)+'" fill="none" stroke="#E7A93A" stroke-width="1.2" opacity=".6"/><text y="'+(r*.38)+'" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="'+r+'" fill="#A8661C">$</text></g></g>'}
 function pigSvg(level){var rx=118,ry=96,fy=(150+ry-2*ry*level).toFixed(1),pct=Math.round(level*100);
@@ -327,15 +339,22 @@ function pigSvg(level){var rx=118,ry=96,fy=(150+ry-2*ry*level).toFixed(1),pct=Ma
  '<circle cx="86" cy="122" r="7" fill="#5A2A35"/><circle cx="84" cy="119" r="2.2" fill="#fff"/><ellipse cx="80" cy="150" rx="12" ry="7" fill="#FF7F9C" opacity=".45"/>'+
  '<rect x="128" y="56" width="56" height="9" rx="4.5" fill="#B85A72"/><path d="M110 82 Q150 64 196 76" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>'+
  '<text x="152" y="188" text-anchor="middle" font-family="Huninn,sans-serif" font-size="17" fill="#7A2E45">本月還有 '+pct+'%</text></g></svg>'}
-function dingdong(){var b=$('pgBub'),p=$('pgPig');if(!b||!p)return;b.innerHTML='叮咚！<br>存進來囉 🪙';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');p.classList.remove('bounce');void p.getBBox();p.classList.add('bounce');
- clearTimeout(dingdong.t);dingdong.t=setTimeout(function(){var bb=$('pgBub');if(bb)bb.textContent=PIGMSG[paceInfo(ym(today())).lvl][0]},2600)}
+var THANKS=['謝謝你記帳 ♡','你好細心喔～','帳本整齊了 ✨','有你真好 😊','謝謝你照顧我','記帳小天才！'];
+function dingdong(){var b=$('pgBub'),p=$('pgPig'),hero=$('pgHero'),star=$('pgStar');if(!b||!p||!hero)return;
+ b.textContent=THANKS[Math.floor(Math.random()*THANKS.length)];b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+ p.classList.remove('bounce');void p.getBBox();p.classList.add('bounce');
+ ['💗','⭐','💗','✨','⭐'].forEach(function(e,k){var d=document.createElement('span');d.className='fx';d.textContent=e;d.style.left=(110+k*16)+'px';d.style.top='70px';d.style.setProperty('--dx',((k-2)*14)+'px');d.style.animationDelay=(k*.08)+'s';hero.appendChild(d);setTimeout(function(){d.remove()},1700)});
+ if(star){var f=document.createElement('span');f.className='flystar';f.textContent='⭐';f.style.left='140px';f.style.top='60px';hero.appendChild(f);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){var sx=star.offsetLeft+star.offsetWidth/2-12-140,sy=star.offsetTop+star.offsetHeight/2-14-60;f.style.transform='translate('+sx+'px,'+sy+'px) scale(.7)';f.style.opacity='.2'})});
+  setTimeout(function(){f.remove();star.classList.remove('pop');void star.offsetWidth;star.classList.add('pop')},820)}
+ clearTimeout(dingdong.t);dingdong.t=setTimeout(function(){var bb=$('pgBub');if(bb)bb.textContent=pigLine(paceInfo(ym(today())).lvl)},2800)}
 function vHome(){
  var c=calc(),pend=sorted(live().filter(function(t){return t.type==='advance'&&!t.settled}));
  var recent=sorted(live()).slice(0,6);
  var p=paceInfo(ym(today())),lv=Math.max(0,Math.min(1,p.left/p.B)),m=PIGMSG[p.lvl];
  var w=Math.min(100,p.spent/p.B*100),mk=Math.min(100,p.exp/p.B*100);
  var h='<div class="pg-sub">'+(+today().slice(5,7))+' 月 · 第 '+p.d+' 天</div>'+
- '<div class="pg-hero"><div class="pg-bub" id="pgBub">'+m[0]+'</div>'+pigSvg(lv)+'</div>'+
+ '<div class="pg-hero" id="pgHero"><div class="pg-star" id="pgStar" title="記帳星星：一起記了幾筆"><svg viewBox="0 0 100 100" width="62" height="62"><path d="M50 5l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 36l30-3z" fill="#FFD25E" stroke="#E0A030" stroke-width="4" stroke-linejoin="round"/></svg><b'+(live().length>999?' class="sm"':'')+'>'+live().length+'</b></div><div class="pg-bub" id="pgBub">'+pigLine(p.lvl)+'</div>'+pigSvg(lv)+'</div>'+
  '<div class="pg-amt">實質可用<b>'+money(c.avail)+'</b></div>'+
  '<div class="pg-chips"><span>帳戶 '+money(c.bal).replace('$','')+'</span><span>現金 '+money(c.cash).replace('$','')+'</span><span>待結算 '+money(c.pending).replace('$','')+'</span></div>'+
  '<div class="pg-formula">＝ 帳戶 ＋ 現金 － 待結算<button data-new="adjust">校正餘額</button></div>'+
@@ -430,6 +449,7 @@ function vSet(){
 /* ---------- binding ---------- */
 function bindView(){
  var a=$('app');
+ var ph=$('pgHero');if(ph)ph.onclick=function(e){if(e.target.closest('.pg-star'))return;var b=$('pgBub'),pg=$('pgPig');if(!b)return;b.textContent=pigLine(paceInfo(ym(today())).lvl,true);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(pg){pg.classList.remove('bounce');void pg.getBBox();pg.classList.add('bounce')}};
  a.querySelectorAll('[data-new]').forEach(function(el){el.onclick=function(){openForm(el.dataset.new)}});
  a.querySelectorAll('.row[data-id]').forEach(function(el){el.onclick=function(e){if(e.target.closest('button'))return;var t=S.tx.find(function(x){return x.id===el.dataset.id});if(t)openForm(t.type,t)}});
  a.querySelectorAll('[data-settle]').forEach(function(el){el.onclick=function(e){e.stopPropagation();settle([el.dataset.settle])}});
@@ -527,7 +547,7 @@ function submitForm(){
  if(t==='adjust'){var c=calc(),cur=F.target==='adjust'?c.bal:c.cash,delta=Math.round((v-cur)*100)/100;
   if(delta===0){toast('金額相同，不需校正');closeForm();return}
   upsert({id:uid(),date:today(),type:F.target,item:(F.target==='adjust'?'帳戶餘額校正至 ':'現金校正至 ')+money(v),amount:delta,person:'',settled:false,settledDate:'',note:'',createdAt:nowISO(),deleted:false});
-  closeForm();toast('已校正');return}
+  closeForm();if(S.tab==='home')setTimeout(dingdong,60);else toast('已校正');return}
  var r=F.rec?JSON.parse(JSON.stringify(F.rec)):{id:uid(),createdAt:nowISO(),settled:false,settledDate:'',note:'',deleted:false};
  r.type=t;r.amount=v;r.date=date;
  r.item=($('fItem').value||'').trim()||T[t].label;
