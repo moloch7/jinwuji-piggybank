@@ -186,6 +186,15 @@ label.f input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #
 .pg-amt b{display:block;font-size:clamp(38px,12vw,46px);color:var(--ink);line-height:1.15}
 .pg-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px}
 .pg-chips span{background:rgba(255,255,255,.8);border-radius:99px;padding:4px 11px;font-size:13.5px;color:var(--ink)}
+.jar{display:flex;align-items:center;gap:12px;cursor:pointer;background:linear-gradient(135deg,#FFF4F6,#FFF8E8)}
+.jar .je{font-size:34px;line-height:1;flex:none}
+.jar .jt{flex:1;min-width:0}
+.jar .jt b{display:block;font-size:15px}
+.jar .jt small{color:var(--mute);font-size:12px}
+.jar .jv{font-size:20px;font-weight:800;color:#B8445F;white-space:nowrap}
+.jsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.jsplit div{background:#FFF4DC;border-radius:14px;padding:10px;text-align:center}
+.jsplit .k{font-size:12px;color:var(--mute)}.jsplit .v{font-size:18px;font-weight:800;margin-top:2px}
 .pg-formula{text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
 .pg-formula button{border:none;background:none;color:#B8445F;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;margin-left:6px}
 .pace2 .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
@@ -226,8 +235,15 @@ var T={
  withdraw:{label:'預領現金',icon:'🏧'},
  deposit:{label:'存入撲滿',icon:'💰'},
  adjust:{label:'帳戶校正',icon:'🔧'},
- cashadj:{label:'現金校正',icon:'🔧'}
+ cashadj:{label:'現金校正',icon:'🔧'},
+ bonus:{label:'放進驚喜罐',icon:'🎁'},
+ bonususe:{label:'驚喜罐花用',icon:'🎉'}
 };
+var BONUS_SEED=['中發票','紅包','回饋金','意外小收入'];
+function jar(){var c=0,s=0,tot=0;sorted(live()).reverse().forEach(function(t){var a=+t.amount||0;
+  if(t.type==='bonus'){var h=Math.round(a/2);c+=h;s+=a-h;tot+=a}
+  else if(t.type==='bonususe'){var u=Math.min(Math.max(c,0),a);c-=u;s-=(a-u)}});
+ return {celebrate:c,saved:s,total:c+s,got:tot}}
 var PEOPLE=['溱','Q'];
 var CATS=[['外食餐飲','🍜','#E07A3F'],['食材買菜','🥬','#5BA35B'],['日用雜貨','🧻','#C8961E'],['水電帳單','💡','#3F7CC0'],['交通油資','🚗','#7A5CC0'],['醫療保健','💊','#D45C78'],['居家修繕','🏠','#2A9D8F'],['休閒娛樂','🎉','#E9B949'],['其他','📦','#9A8C73']];
 var CATMAP={};CATS.forEach(function(c){CATMAP[c[0]]=c});
@@ -330,6 +346,7 @@ function render(){
 }
 function txRow(t){
  var d=T[t.type]||{label:t.type,icon:'•'},a=+t.amount||0,sign='-',cls='neg',ico=(T[t.type]&&T[t.type].exp)?CATMAP[catOf(t)][1]:d.icon;
+ if(t.type==='bonus'){sign='+';cls='pos'}
  if(t.type==='deposit'||t.type==='adjust'||t.type==='cashadj'){sign=a>=0?'+':'-';cls=a>=0?'pos':'neg';a=Math.abs(a)}
  if(t.type==='withdraw'){sign='';cls='neg'}
  var tags='';
@@ -372,8 +389,8 @@ function checkReport(){var pm=prevMonth();if(LS.get('jwj_rep','')===pm)return;va
  setTimeout(function(){showCard('<div class="rep-e">'+t.e+'</div><div class="rep-t">'+(+pm.slice(5))+' 月剩下 <b>'+money(t.left)+'</b>！</div><div class="rep-s">豬豬收到新禮物囉 ♡</div><div class="rep-sum">目前一起省下 <b>'+money(savedTotal(tr))+'</b></div>',true)},500)}
 function showCollection(){var tr=trophies();if(!tr.length)return;showCard('<div class="rep-t">豬豬的收藏</div><div class="rep-list">'+tr.map(function(t){return '<div><span>'+t.e+' '+mLabel(t.m)+'</span><b>剩 '+money(t.left)+'</b></div>'}).join('')+'</div><div class="rep-sum">一起省下 <b>'+money(savedTotal(tr))+'</b></div>')}
 var THANKS=['謝謝你記帳 ♡','你好細心喔～','帳本整齊了 ✨','有你真好 😊','謝謝你照顧我','記帳小天才！'];
-function dingdong(){var b=$('pgBub'),p=$('pgPig'),hero=$('pgHero'),star=$('pgStar');if(!b||!p||!hero)return;
- b.textContent=THANKS[Math.floor(Math.random()*THANKS.length)];b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+function dingdong(msg){var b=$('pgBub'),p=$('pgPig'),hero=$('pgHero'),star=$('pgStar');if(!b||!p||!hero)return;
+ b.textContent=msg||THANKS[Math.floor(Math.random()*THANKS.length)];b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
  p.classList.remove('bounce');void p.getBBox();p.classList.add('bounce');
  ['💗','⭐','💗','✨','⭐'].forEach(function(e,k){var d=document.createElement('span');d.className='fx';d.textContent=e;d.style.left=(110+k*16)+'px';d.style.top='70px';d.style.setProperty('--dx',((k-2)*14)+'px');d.style.animationDelay=(k*.08)+'s';hero.appendChild(d);setTimeout(function(){d.remove()},1700)});
  if(star){var f=document.createElement('span');f.className='flystar';f.textContent='⭐';f.style.left='140px';f.style.top='60px';hero.appendChild(f);
@@ -391,6 +408,7 @@ function vHome(){
  '<div class="pg-amt">實質可用<b>'+money(c.avail)+'</b></div>'+
  '<div class="pg-chips"><span>帳戶 '+money(c.bal).replace('$','')+'</span><span>現金 '+money(c.cash).replace('$','')+'</span><span>待結算 '+money(c.pending).replace('$','')+'</span></div>'+
  '<div class="pg-formula">＝ 帳戶 ＋ 現金 － 待結算<button data-new="adjust">校正餘額</button></div>'+
+ jarCard()+
  '<div class="card pace2"><div class="t"><span>這個月的花費節奏</span><span class="pill '+p.lvl+'">'+m[0]+'</span></div>'+
  '<div class="bar2"><i class="'+p.lvl+'" style="width:'+w.toFixed(1)+'%"></i><s style="left:'+mk.toFixed(1)+'%"></s></div>'+
  '<div class="l"><span><span style="color:#3FAE7A">■</span> 已花 <b>'+money(p.spent)+'</b></span><span><span style="color:#3D2A12">┃</span> 到今天可花 <b>'+money(p.exp)+'</b></span></div>'+
@@ -405,6 +423,17 @@ function vHome(){
  h+='<div class="card"><h2><span>最近紀錄</span><button class="btn sm ghost" data-go="list">看全部</button></h2>'+(recent.length?recent.map(txRow).join(''):'<div class="empty">還沒有紀錄，按下方「＋」開始記帳</div>')+'</div>';
  return h;
 }
+function jarCard(){var j=jar();
+ return '<div class="card jar" id="jarCard"><div class="je">🫙</div><div class="jt"><b>驚喜罐</b><small>'+(j.got?'可以慶祝 '+money(j.celebrate)+' · 存著 '+money(j.saved):'中發票、收到紅包，都可以放進來 🎁')+'</small></div>'+(j.got?'<div class="jv">'+money(j.total)+'</div>':'')+'</div>'}
+function openJar(){var j=jar(),xs=sorted(live().filter(function(t){return t.type==='bonus'||t.type==='bonususe'}));
+ var h='<h3>🫙 驚喜罐</h3><div class="jsplit"><div><div class="k">🎉 可以慶祝</div><div class="v">'+money(j.celebrate)+'</div></div><div><div class="k">🫙 存著</div><div class="v">'+money(j.saved)+'</div></div></div>'+
+ '<div class="hint" style="margin:0 0 10px">放進來的錢一半拿去慶祝、一半存著。用驚喜罐的錢不算在每月花費裡，豬豬不會覺得吃太多 😊</div>'+
+ '<div class="btns"><button class="btn" id="jIn">🎁 放進驚喜</button><button class="btn ghost" id="jOut">🎉 用驚喜罐的錢</button></div>'+
+ '<div style="margin-top:10px">'+(xs.length?xs.map(txRow).join(''):'<div class="empty">罐子還在等第一份驚喜 ✨</div>')+'</div>'+
+ '<div class="btns" style="margin-top:10px"><button class="btn ghost" id="fCancel">關閉</button></div>';
+ $('sheet').innerHTML=h;$('mask').classList.add('on');
+ $('jIn').onclick=function(){openForm('bonus')};$('jOut').onclick=function(){openForm('bonususe')};$('fCancel').onclick=closeForm;
+ $('sheet').querySelectorAll('.row[data-id]').forEach(function(el){el.onclick=function(){var t=S.tx.find(function(x){return x.id===el.dataset.id});if(t)openForm(t.type,t)}})}
 function monthSel(){return '<select class="month" id="monthSel">'+months().map(function(m){return '<option value="'+m+'"'+(m===S.month?' selected':'')+'>'+mLabel(m)+'</option>'}).join('')+'</select>'}
 function vList(){
  var rows=sorted(live().filter(function(t){return ym(t.date)===S.month})),st=monthStats(S.month);
@@ -484,6 +513,7 @@ function vSet(){
 function bindView(){
  var a=$('app');
  var ph=$('pgHero');if(ph)ph.onclick=function(e){if(e.target.closest('.pg-star'))return;if(e.target.closest('.pg-acc')){showCollection();return}var b=$('pgBub'),pg=$('pgPig');if(!b)return;b.textContent=pigLine(paceInfo(ym(today())).lvl,true);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(pg){pg.classList.remove('bounce');void pg.getBBox();pg.classList.add('bounce')}};
+ var jc=$('jarCard');if(jc)jc.onclick=openJar;
  a.querySelectorAll('[data-new]').forEach(function(el){el.onclick=function(){openForm(el.dataset.new)}});
  a.querySelectorAll('.row[data-id]').forEach(function(el){el.onclick=function(e){if(e.target.closest('button'))return;var t=S.tx.find(function(x){return x.id===el.dataset.id});if(t)openForm(t.type,t)}});
  a.querySelectorAll('[data-settle]').forEach(function(el){el.onclick=function(e){e.stopPropagation();settle([el.dataset.settle])}});
@@ -531,8 +561,9 @@ function closeForm(){$('mask').classList.remove('on')}
 function drawForm(){
  var r=F.rec,t=F.type,c=calc(),isAdj=t==='adjust';
  var items={};live().forEach(function(x){if(x.item&&T[x.type]&&T[x.type].exp)items[x.item]=1});
- var h='<h3>'+(r?'編輯紀錄':'記一筆')+'</h3>';
- if(!r)h+='<div class="chips">'+['piggy','cash','advance','withdraw','deposit','adjust'].map(function(k){return '<div class="chip'+(k===t?' on':'')+'" data-t="'+k+'">'+T[k].icon+' '+(k==='adjust'?'校正':T[k].label)+'</div>'}).join('')+'</div>';
+ var isJar=t==='bonus'||t==='bonususe';
+ var h='<h3>'+(isJar?(r?'編輯驚喜罐紀錄':T[t].icon+' '+(t==='bonus'?'放進驚喜':'用驚喜罐的錢')):(r?'編輯紀錄':'記一筆'))+'</h3>';
+ if(!r&&!isJar)h+='<div class="chips">'+['piggy','cash','advance','withdraw','deposit','adjust'].map(function(k){return '<div class="chip'+(k===t?' on':'')+'" data-t="'+k+'">'+T[k].icon+' '+(k==='adjust'?'校正':T[k].label)+'</div>'}).join('')+'</div>';
  if(isAdj&&!r){
   h+='<div class="chips"><div class="chip'+(F.target==='adjust'?' on':'')+'" data-tg="adjust">帳戶餘額</div><div class="chip'+(F.target==='cashadj'?' on':'')+'" data-tg="cashadj">預領現金</div></div>'+
   '<label class="f"><span>實際'+(F.target==='adjust'?'帳戶餘額':'剩餘現金')+'（目前 App 計算為 '+money(F.target==='adjust'?c.bal:c.cash)+'）</span><input id="fAmt" type="number" inputmode="decimal" placeholder="輸入實際金額"></label>'+
@@ -541,9 +572,9 @@ function drawForm(){
  }else if(isAdj&&r){
   h+='<div class="hint">'+esc(r.item)+'：差額 '+money(r.amount)+'（'+r.date+'）。校正紀錄只能刪除，若要重新校正請刪除後再校正一次。</div>';
  }else{
-  var dflt={withdraw:'月初預領現金',deposit:'存入共同基金'}[t]||'';
+  var dflt={withdraw:'月初預領現金',deposit:'存入共同基金',bonus:'中發票'}[t]||'';
   h+='<label class="f"><span>金額</span><input id="fAmt" type="number" inputmode="decimal" placeholder="0" value="'+(r?r.amount:(t==='withdraw'?3000:''))+'"></label>';
-  h+='<label class="f"><span>品項</span><input id="fItem" list="itemList" placeholder="'+(dflt||'例如：全聯、早餐')+'" value="'+esc(r?r.item:dflt)+'"><datalist id="itemList">'+Object.keys(items).slice(-40).map(function(i){return '<option value="'+esc(i)+'">'}).join('')+'</datalist></label>';
+  h+='<label class="f"><span>品項</span><input id="fItem" list="itemList" placeholder="'+(t==='bonususe'?'例如：手搖飲、甜點':(dflt||'例如：全聯、早餐'))+'" value="'+esc(r?r.item:dflt)+'"><datalist id="itemList">'+Object.keys(items).slice(-40).map(function(i){return '<option value="'+esc(i)+'">'}).join('')+'</datalist></label>';
   if(t==='advance'||t==='deposit')h+='<div class="hint" style="margin:0 0 4px">'+(t==='advance'?'誰先墊付':'誰存入')+'</div><div class="chips">'+PEOPLE.map(function(p){return '<div class="chip '+(p==='Q'?'q':'z')+(F.person===p?' on':'')+'" data-p="'+p+'">'+p+'</div>'}).join('')+'</div>';
   if(T[t]&&T[t].exp&&!r){F.qi=quickItems();h+='<div class="hint" style="margin:-4px 0 4px">常用（點一下帶入）</div><div class="chips" style="gap:5px">'+F.qi.map(function(q,i){return '<div class="chip" style="padding:5px 10px;font-weight:500" data-qi="'+i+'">'+esc(q[0])+'</div>'}).join('')+'</div>';}
   if(T[t]&&T[t].exp){if(!F.cat)F.cat=CAT_DEFAULT[t];
@@ -551,6 +582,8 @@ function drawForm(){
   h+='<label class="f"><span>日期</span><input id="fDate" type="date" value="'+(r?r.date:today())+'"></label>';
   if(t==='advance')h+='<label class="f"><span>備註（選填）</span><input id="fNote" placeholder="例如：信用卡、現金" value="'+esc(r?r.note:'')+'"></label>'+
    '<div class="hint">墊付會先列入「待結算」，從可用水位與預期帳戶餘額中預扣；之後從共同帳戶請款時按「結算」。'+(r&&r.settled?'<br>此筆已於 '+esc(r.settledDate)+' 結算。':'')+'</div>';
+  if(t==='bonus'&&!r)h+='<div class="chips" style="gap:5px">'+BONUS_SEED.map(function(q){return '<div class="chip" style="padding:5px 10px;font-weight:500" data-bq="'+q+'">'+q+'</div>'}).join('')+'</div><div class="hint">存進來會自動分成一半「可以慶祝」、一半「存著」。驚喜罐的錢另外放，不算在帳戶和現金裡。</div>';
+  if(t==='bonususe'){var jj=jar();h+='<div class="hint">先從「可以慶祝」扣（目前 '+money(jj.celebrate)+'），不夠再從存著的扣。不算在每月花費裡。</div>'}
   if(t==='piggy')h+='<div class="hint">從溱的共同帳戶直接扣款。</div>';
   if(t==='cash')h+='<div class="hint">從預領現金扣除（目前剩 '+money(c.cash)+'）。</div>';
   if(t==='withdraw')h+='<div class="hint">從共同帳戶領出，轉入現金池。</div>';
@@ -561,6 +594,7 @@ function drawForm(){
  var sh=$('sheet');
  sh.querySelectorAll('[data-t]').forEach(function(el){el.onclick=function(){F.type=el.dataset.t;if(!F.catTouched)F.cat=null;drawForm()}});
  sh.querySelectorAll('[data-tg]').forEach(function(el){el.onclick=function(){F.target=el.dataset.tg;drawForm()}});
+ sh.querySelectorAll('[data-bq]').forEach(function(el){el.onclick=function(){$('fItem').value=el.dataset.bq;sh.querySelectorAll('[data-bq]').forEach(function(x){x.classList.toggle('on',x===el)});var a=$('fAmt');if(a&&!a.value)a.focus()}});
  sh.querySelectorAll('[data-qi]').forEach(function(el){el.onclick=function(){var q=F.qi[+el.dataset.qi];$('fItem').value=q[0];
   if(CATMAP[q[1]]){F.cat=q[1];sh.querySelectorAll('[data-c]').forEach(function(x){x.classList.toggle('on',x.dataset.c===F.cat)})}
   sh.querySelectorAll('[data-qi]').forEach(function(x){x.classList.toggle('on',x===el)});var a=$('fAmt');if(a&&!a.value)a.focus()}});
@@ -590,7 +624,10 @@ function submitForm(){
  if($('fNote'))r.note=$('fNote').value.trim();
  if(t!=='advance'){r.settled=false;r.settledDate=''}
  if(r.person){S.last=r.person;LS.set('jwj_last',r.person)}
- var isNew=!F.rec;upsert(r);closeForm();if(isNew&&S.tab==='home')setTimeout(dingdong,60);else toast(F.rec?'已更新':'已記錄 '+money(v));
+ var isNew=!F.rec;upsert(r);closeForm();
+ if(isNew&&t==='bonus'){var hh=Math.round(v/2);if(S.tab==='home')setTimeout(function(){dingdong('天上掉下來的禮物～🎁')},60);toast('一半 '+money(hh)+' 拿去慶祝吧！');return}
+ if(isNew&&t==='bonususe'){if(S.tab==='home')setTimeout(function(){dingdong('好好享受喔 🎉')},60);else toast('好好享受喔 🎉');return}
+ if(isNew&&S.tab==='home')setTimeout(dingdong,60);else toast(F.rec?'已更新':'已記錄 '+money(v));
 }
 
 /* ---------- Excel export ---------- */
@@ -606,6 +643,7 @@ function exportXlsx(m){
   ['預領現金（領出）',st.withdraw],['存入撲滿',st.deposit],[],
   ['【類別佔比】','金額','佔比']].concat(CATS.filter(function(c){return st.cats[c[0]]}).sort(function(a,b){return st.cats[b[0]]-st.cats[a[0]]}).map(function(c){return [c[0],st.cats[c[0]],st.total?Math.round(st.cats[c[0]]/st.total*1000)/10+'%':'']})).concat([[],
   ['【目前資金水位】','金額'],['帳戶餘額',c.bal],['預領現金餘額',c.cash],['待結算墊付',c.pending],['　其中 溱',c.pz],['　其中 Q',c.pq],['預期帳戶餘額',c.expected],['實質可用生活基金',c.avail],[],
+  ['【驚喜罐】','金額'],['可以慶祝',jar().celebrate],['存著',jar().saved],['合計',jar().total],[],
   ['【待結算明細】']].concat(pend.length?[['日期','品項','墊付人','金額','備註']].concat(pend.map(function(t){return [t.date,t.item,t.person,+t.amount,t.note]})):[['（無）']]));
  var head=['日期','類型','類別','品項','人員','金額','結算狀態','結算日','備註'];
  var line=function(t){return [t.date,(T[t.type]||{}).label||t.type,T[t.type]&&T[t.type].exp?catOf(t):'',t.item,t.person,+t.amount,t.type==='advance'?(t.settled?'已結算':'待結算'):'',t.settledDate||'',t.note||'']};
