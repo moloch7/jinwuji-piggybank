@@ -210,10 +210,23 @@ label.f input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #
 .ring .act{background:none;border:none;box-shadow:none;padding:0;font-size:13px;color:var(--ink)}
 .ring .act i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 5px;border-radius:50%;background:#fff;box-shadow:0 4px 0 var(--shd);font-size:0}
 .ring .act:active i{transform:translateY(3px);box-shadow:0 1px 0 var(--shd)}
+
+/* 同步提醒 */
+.syncbar{max-width:560px;margin:8px auto 2px;display:flex;align-items:center;gap:10px;background:#FFF1D6;border-radius:14px;padding:9px 12px;box-shadow:0 3px 0 rgba(200,150,30,.25);font-size:13.5px;line-height:1.45;color:#5A3C08}
+.syncbar[hidden]{display:none}
+.syncbar .sb-t{flex:1;min-width:0}
+.syncbar b{display:block;font-size:14.5px;font-weight:700}
+.syncbar small{display:block;color:#7A5A1E;font-size:12.5px}
+.syncbar.red{background:#FFE3DD;color:#7A2414;box-shadow:0 3px 0 rgba(200,68,46,.25)}
+.syncbar.red small{color:#8A3A2A}
+.syncbar.soft{background:#F4EEE2;color:#5E5240;box-shadow:none}
+.syncbar button{flex:none;border:none;background:#fff;border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:700;color:inherit;box-shadow:0 2px 0 rgba(0,0,0,.08);cursor:pointer;min-height:36px}
+.syncbar button:disabled{opacity:.6}
+.tag.u{background:#FFE3DD;color:#B23A24}
 </style>
 </head>
 <body>
-<header><div class="hd"><img id="logo" alt=""><h1>金舞吉撲滿</h1><div class="sync" id="syncBtn"><span class="dot" id="dot"></span><span id="syncTxt">本機</span></div></div></header>
+<header><div class="hd"><img id="logo" alt=""><h1>金舞吉撲滿</h1><div class="sync" id="syncBtn"><span class="dot" id="dot"></span><span id="syncTxt">本機</span></div></div><div class="syncbar" id="syncBar" role="status" aria-live="polite" hidden></div></header>
 <div class="wrap" id="app"></div>
 <button class="fab" id="fab">＋ 記一筆</button>
 <nav><div class="in"><button data-tab="home" class="on">水位</button><button data-tab="list">明細</button><button class="addbtn" id="navAdd" aria-label="記一筆"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button data-tab="stats">統計</button><button data-tab="set">設定</button></div></nav>
@@ -261,7 +274,7 @@ var CAT_DEFAULT={piggy:'日用雜貨',cash:'外食餐飲',advance:'日用雜貨'
 
 /* ---------- state ---------- */
 var S={tx:LS.get('jwj_tx',[]),queue:LS.get('jwj_q',[]),url:LS.get('jwj_url',''),last:LS.get('jwj_last','溱'),
- tab:'home',month:ym(today()),syncing:false,syncState:'',lastSync:null};
+ tab:'home',month:ym(today()),syncing:false,syncState:'',lastSync:null,errKind:'',failSince:LS.get('jwj_failsince',0)};
 (function(){var m=location.search.match(/[?&]api=([^&]+)/);if(m){S.url=decodeURIComponent(m[1]);LS.set('jwj_url',S.url);history.replaceState(null,'',location.pathname);}})();
 
 /* ---------- utils ---------- */
@@ -308,18 +321,38 @@ function months(){var set={};set[ym(today())]=1;live().forEach(function(t){if(t.
 function save(){LS.set('jwj_tx',S.tx);LS.set('jwj_q',S.queue)}
 function upsert(rec){rec.updatedAt=nowISO();var i=S.tx.findIndex(function(t){return t.id===rec.id});
  if(i>=0)S.tx[i]=rec;else S.tx.push(rec);S.queue.push(JSON.parse(JSON.stringify(rec)));save();render();sync();}
-function setSync(st,txt){S.syncState=st;$('dot').className='dot '+st;$('syncTxt').textContent=txt}
+function setSync(st,txt){S.syncState=st;$('dot').className='dot '+st;$('syncTxt').textContent=txt;syncBar()}
+function isPending(id){return S.queue.some(function(r){return r.id===id})}
+function pendingCount(){var m={};S.queue.forEach(function(r){m[r.id]=1});return Object.keys(m).length}
+function hhmm(d){d=new Date(d);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function syncBar(){
+ var el=$('syncBar');if(!el)return;
+ if(!S.url||S.syncState!=='err'){el.hidden=true;return}
+ var n=pendingCount(),mins=S.failSince?Math.floor((Date.now()-S.failSince)/60000):0;
+ var why=S.errKind==='net'?'這支手機現在沒有網路，連上後會自動補上傳':
+  S.errKind==='slow'?'試算表回應太慢，我每 15 秒會再試一次':'試算表暫時沒有回應，我每 15 秒會再試一次';
+ var title,cls='';
+ if(n){title='還有 '+n+' 筆還沒上傳';why='另一支手機還看不到。'+why;
+  if(mins>=30){cls='red';why='已經 '+mins+' 分鐘沒上傳成功，可以先跟對方說一聲。'+(S.errKind==='net'?'連上網路後會自動補上傳':'我會繼續自動重試')}}
+ else{cls='soft';title='暫時連不上試算表';why='畫面上可能還沒有對方剛記的帳'+(S.lastSync?'（上次同步 '+hhmm(S.lastSync)+'）':'')}
+ el.className='syncbar '+cls;
+ el.innerHTML='<div class="sb-t"><b>'+(n?'⚠️ ':'')+esc(title)+'</b><small>'+esc(why)+'</small></div><button type="button" id="sbRetry">'+(S.syncing?'重試中…':'現在重試')+'</button>';
+ el.hidden=false;
+ var b=$('sbRetry');b.disabled=!!S.syncing;b.onclick=function(){b.disabled=true;b.textContent='重試中…';sync()};
+}
 function norm(r){return {id:String(r.id),date:String(r.date||'').slice(0,10),type:r.type,item:r.item||'',amount:+r.amount||0,person:r.person||'',category:r.category||'',
  settled:r.settled===true||String(r.settled).toLowerCase()==='true',settledDate:r.settledDate||'',note:r.note||'',
  createdAt:r.createdAt||'',updatedAt:r.updatedAt||'',deleted:r.deleted===true||String(r.deleted).toLowerCase()==='true'}}
 function sync(){
  if(!S.url){setSync('','本機');return Promise.resolve()}
  if(S.syncing){S.again=true;return Promise.resolve()}
+ var hadFail=!!S.failSince;
+ if(navigator.onLine===false){S.errKind='net';failMark();setSync('err',S.queue.length?'待上傳 '+pendingCount():'沒有網路');return Promise.resolve()}
  S.syncing=true;S.again=false;setSync('busy','同步中');
- var sent=S.queue.length,req;
+ var sent=S.queue.length,uniq=pendingCount(),req,ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},20000):0;
  if(sent){var map={};S.queue.forEach(function(r){map[r.id]=r});
-  req=fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({rows:Object.keys(map).map(function(k){return map[k]})})});}
- else req=fetch(S.url+(S.url.indexOf('?')>=0?'&':'?')+'t='+Date.now());
+  req=fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({rows:Object.keys(map).map(function(k){return map[k]})}),signal:ctl?ctl.signal:undefined});}
+ else req=fetch(S.url+(S.url.indexOf('?')>=0?'&':'?')+'t='+Date.now(),{signal:ctl?ctl.signal:undefined});
  return req.then(function(r){return r.json()}).then(function(j){
   if(!j||!j.ok)throw new Error((j&&j.error)||'回應錯誤');
   S.queue=S.queue.slice(sent);
@@ -327,14 +360,24 @@ function sync(){
   S.queue.forEach(function(r){map[r.id]=r});
   S.tx=Object.keys(map).map(function(k){return map[k]});
   save();S.lastSync=new Date();
+  S.errKind='';S.failSince=0;LS.set('jwj_failsince',0);
   setSync('ok','已同步');
+  if(hadFail&&sent)toast('已補上傳 '+uniq+' 筆，兩支手機一致了');
   if(!$('mask').classList.contains('on')||S.tab!=='set')render();
- }).catch(function(e){setSync('err',S.queue.length?'待上傳 '+S.queue.length:'離線');console.warn(e)})
- .then(function(){S.syncing=false;if(S.again)sync()});
+ }).catch(function(e){
+  S.errKind=(e&&e.name==='AbortError')?'slow':(navigator.onLine===false||e instanceof TypeError)?'net':'server';
+  failMark();
+  setSync('err',S.queue.length?'待上傳 '+pendingCount():'連不上');
+  if((S.tab==='list'||S.tab==='home')&&!$('mask').classList.contains('on'))render();
+  console.warn(e)})
+ .then(function(){clearTimeout(tm);S.syncing=false;syncBar();if(S.again)sync()});
+}
+function failMark(){if(!S.failSince){S.failSince=Date.now();LS.set('jwj_failsince',S.failSince)}
 }
 setInterval(function(){if(document.visibilityState==='visible')sync()},15000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync()});
 window.addEventListener('online',sync);
+window.addEventListener('offline',function(){if(S.url){S.errKind='net';failMark();setSync('err',S.queue.length?'待上傳 '+pendingCount():'沒有網路')}});
 
 /* ---------- render ---------- */
 function render(){
@@ -352,6 +395,7 @@ function txRow(t){
  var tags='';
  if(t.type==='advance'||t.type==='deposit')tags+='<span class="tag '+(t.person==='Q'?'q':'z')+'">'+esc(t.person||'溱')+'</span>';
  if(t.type==='advance')tags+=t.settled?'<span class="tag s">已結算</span>':'<span class="tag p">待結算</span>';
+ if(S.url&&isPending(t.id))tags+='<span class="tag u">未上傳</span>';
  return '<div class="row" data-id="'+esc(t.id)+'"><div class="ic">'+ico+'</div><div class="mid"><b>'+esc(t.item||d.label)+tags+'</b><small>'+esc(t.date.slice(5).replace('-','/'))+' · '+(T[t.type]&&T[t.type].exp?esc(catOf(t))+' · ':'')+d.label+(t.note?' · '+esc(t.note):'')+'</small></div><div class="amt '+cls+'">'+sign+money(a).replace('-','')+'</div></div>';
 }
 var ICO={pig:'<ellipse cx="11.5" cy="13" rx="7.5" ry="6"/><path d="M19 11.2h1.8v3.6H19"/><path d="M6.5 8.6 5.6 5l3.3 1.8"/><path d="M9.5 6.8h3.5"/><path d="M8 18.4v1.8M15 18.4v1.8"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',card:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',atm:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>','in':'<path d="M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4h14"/>'};
@@ -501,7 +545,7 @@ function vSet(){
  return '<div class="card"><h2>雲端同步（Google 試算表）</h2>'+
  '<label class="f"><span>Apps Script 網址（/exec 結尾）</span><input id="urlIn" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(S.url)+'"></label>'+
  '<div class="btns"><button class="btn" id="urlSave">儲存並同步</button>'+(S.url?'<button class="btn ghost" id="urlClear">停用同步</button>':'')+'</div>'+
- '<div class="hint" style="margin-top:10px">狀態：'+esc($('syncTxt').textContent)+(S.lastSync?'（上次 '+S.lastSync.toLocaleTimeString()+'）':'')+(S.queue.length?'，尚有 '+S.queue.length+' 筆待上傳':'')+'</div>'+
+ '<div class="hint" style="margin-top:10px">狀態：'+esc($('syncTxt').textContent)+(S.lastSync?'（上次 '+S.lastSync.toLocaleTimeString()+'）':'')+(S.queue.length?'，尚有 '+pendingCount()+' 筆待上傳':'')+'</div>'+
  (shareUrl?'<div class="hint">把這個連結傳給另一支手機，打開就會自動帶入同步設定：</div><div class="mono" style="background:#FFFCF3;border:1px solid var(--line);border-radius:10px;padding:10px">'+esc(shareUrl)+'</div><div class="btns" style="margin-top:8px"><button class="btn ghost" id="copyShare">複製分享連結</button></div>':'')+
  '</div>'+
  '<div class="card"><h2>每月合理花費</h2><label class="f"><span>金額（會除以當月天數算每天的節奏）</span><input id="budgetIn" type="number" inputmode="numeric" value="'+budget()+'"></label><div class="btns"><button class="btn" id="budgetSave">儲存</button></div><div class="hint" style="margin-top:8px">只要實際花費沒有超過「到今天的節奏」，豬豬就會很安心 😊</div></div>'+
